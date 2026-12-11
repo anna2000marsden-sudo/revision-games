@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Attack & Streak Challenge | GCSE Revision</title>
+    <!-- Tailwind CSS for responsive layout and utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* Warm Heritage GCSE History Palette */
+        :root {
+            --bg-parchment: #F5F2EB;
+            --surface-card: #FAF7F2;
+            --surface-secondary: #EFE9DD;
+            --border-warm: #D8CEBC;
+            --ink-primary: #2B201A;
+            --ink-secondary: #5A4532;
+            --heritage-green: #2E6F40;
+            --heritage-green-dark: #235631;
+            --heritage-green-tint: #E6F0E8;
+            --heritage-red: #B83A2B;
+            --heritage-red-tint: #F8E8E6;
+            --heritage-gold: #B5852A;
+            --heritage-gold-tint: #F7EFE0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F5F2EB;
+            color: #2B201A;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Tactile Heritage Buttons */
+        .btn-tactile {
+            transition: all 0.14s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 3px 0 rgba(43, 32, 26, 0.2);
+            position: relative;
+            top: 0;
+        }
+        .btn-tactile:hover:not(:disabled) {
+            transform: translateY(-1.5px);
+            box-shadow: 0 5px 0 rgba(43, 32, 26, 0.2);
+        }
+        .btn-tactile:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 rgba(43, 32, 26, 0.2);
+        }
+        .btn-tactile:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* Feedback Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-7px); }
+            40%, 80% { transform: translateX(7px); }
+        }
+        .animate-shake {
+            animation: shake 0.38s ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.96); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes streakGlow {
+            0%, 100% { box-shadow: 0 0 8px rgba(181, 133, 42, 0.25); }
+            50% { box-shadow: 0 0 16px rgba(181, 133, 42, 0.55); }
+        }
+        .streak-active {
+            animation: streakGlow 1.5s infinite;
+        }
+
+        /* Custom Warm Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F5F2EB;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D8CEBC;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5A4532;
+        }
+
+        /* Confetti Overlay Canvas */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen bg-[#F5F2EB] text-[#2B201A]">
+
+    <!-- Confetti Celebration Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Top Header Bar -->
+    <header class="w-full bg-[#F5F2EB]/95 backdrop-blur-md border-b border-[#D8CEBC] sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <!-- Branding -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="game.showSetup()">
+                <div class="w-10 h-10 rounded-xl bg-[#2E6F40] flex items-center justify-center shadow-sm text-[#FAF7F2]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-[#2B201A] leading-tight">
+                        Time Attack
+                    </h1>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#5A4532]">
+                        GCSE Streak Challenge
+                    </p>
+                </div>
+            </div>
+
+            <!-- Header Controls -->
+            <div class="flex items-center gap-2 sm:gap-2.5">
+                <button id="btn-change-topic" onclick="game.showSetup()" class="hidden px-3.5 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#EFE9DD] text-[#2B201A] text-xs sm:text-sm font-bold border border-[#D8CEBC] flex items-center gap-1.5 transition shadow-sm">
+                    <svg class="w-4 h-4 text-[#2E6F40]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12"/>
+                    </svg>
+                    <span>Change Topic</span>
+                </button>
+
+                <button id="btn-sound" onclick="sound.toggle()" aria-label="Toggle Sound Effects" class="px-3 py-2 rounded-xl bg-[#FAF7F2] hover:bg-[#EFE9DD] text-[#2E6F40] border border-[#D8CEBC] transition flex items-center gap-1.5 shadow-sm" title="Toggle Sound Effects">
+                    <svg id="icon-sound-on" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <svg id="icon-sound-off" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-[#5A4532]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                    </svg>
+                    <span id="sound-label" class="text-xs font-extrabold text-[#2B201A]">SFX ON</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner (No alert() used) -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-[#FAF7F2] border border-[#D8CEBC] border-l-4 border-l-[#B83A2B] text-[#2B201A] px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 max-w-sm">
+            <span class="text-[#B83A2B] font-black text-base">!</span>
+            <p id="toast-message" class="text-xs sm:text-sm font-semibold"></p>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8 flex flex-col justify-center">
+
+        <!-- =========================================================
+             VIEW 1: TOPIC & ROUND CONFIGURATION
+             ========================================================= -->
+        <section id="view-setup" class="animate-pop space-y-6">
+            <div class="text-center max-w-2xl mx-auto space-y-2">
+                <span class="inline-block px-3 py-1 rounded-full bg-[#E6F0E8] border border-[#2E6F40]/30 text-[#2E6F40] text-xs font-extrabold uppercase tracking-wider">
+                    Rapid Recall Sprint
+                </span>
+                <h2 class="text-2xl sm:text-4xl font-black text-[#2B201A] tracking-tight">
+                    Configure Your Time Attack Round
+                </h2>
+                <p class="text-sm sm:text-base text-[#5A4532]">
+                    Beat the clock, chain correct answers for up to <strong class="text-[#2B201A]">4x points</strong>, and earn <strong class="text-[#2E6F40]">+3s bonus time</strong> every 3-streak.
+                </p>
+            </div>
+
+            <!-- Deck Selector Card -->
+            <div class="bg-[#FAF7F2] border border-[#D8CEBC] rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8CEBC] pb-4">
+                    <h3 class="text-base sm:text-lg font-extrabold text-[#2B201A] flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-[#2E6F40] text-[#FAF7F2] text-xs font-black flex items-center justify-center">1</span>
+                        Choose Revision Topic
+                    </h3>
+
+                    <!-- Collapsible Custom Deck Toggle -->
+                    <button id="btn-toggle-custom" onclick="game.toggleCustomPanel()" class="px-3.5 py-1.5 rounded-xl bg-[#EFE9DD] hover:bg-[#D8CEBC]/70 border border-[#D8CEBC] text-xs font-bold text-[#2B201A] transition flex items-center gap-1.5">
+                        <span>+ Custom Deck Paste</span>
+                    </button>
+                </div>
+
+                <!-- Preset Decks Grid -->
+                <div id="preset-decks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <!-- Populated via JS -->
+                </div>
+
+                <!-- Collapsible Custom Deck Paste Panel -->
+                <div id="custom-deck-panel" class="hidden bg-[#F5F2EB] border border-[#D8CEBC] rounded-xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="custom-deck-textarea" class="text-xs font-bold text-[#2B201A]">
+                            Paste Term : Definition pairs (minimum 4 pairs, one per line):
+                        </label>
+                        <div class="flex items-center gap-3">
+                            <button onclick="game.loadSampleCustom()" class="text-xs font-bold text-[#2E6F40] hover:underline">
+                                Load Example
+                            </button>
+                            <button onclick="game.useCustomDeck()" class="px-3 py-1 rounded-lg bg-[#2E6F40] text-[#FAF7F2] text-xs font-bold">
+                                Activate Custom Deck
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="custom-deck-textarea" rows="5" placeholder="Treaty of Versailles : Peace treaty signed 28 June 1919 imposing harsh terms on Germany&#10;Article 48 : Clause allowing the Weimar President to rule by emergency decree&#10;Hyperinflation : Rapid collapse in currency value in Germany during 1923&#10;Enabling Act : March 1933 law allowing Hitler to pass laws without the Reichstag" class="w-full bg-[#FAF7F2] border border-[#D8CEBC] focus:border-[#2E6F40] rounded-xl p-3 text-xs sm:text-sm text-[#2B201A] placeholder-[#5A4532]/50 focus:outline-none font-mono"></textarea>
+                    <div class="flex items-center justify-between text-xs text-[#5A4532]">
+                        <span id="custom-deck-status" class="font-semibold">0 valid pairs detected</span>
+                        <span>Supports <code class="bg-[#EFE9DD] px-1 rounded font-bold">:</code> or <code class="bg-[#EFE9DD] px-1 rounded font-bold">-</code> separators</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Round Settings & Launch Card -->
+            <div class="bg-[#FAF7F2] border border-[#D8CEBC] rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+                <h3 class="text-base sm:text-lg font-extrabold text-[#2B201A] flex items-center gap-2 border-b border-[#D8CEBC] pb-4">
+                    <span class="w-6 h-6 rounded-lg bg-[#B5852A] text-[#FAF7F2] text-xs font-black flex items-center justify-center">2</span>
+                    Sprint Length & Timer
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- Sub-topic Filter -->
+                    <div class="space-y-1.5">
+                        <label for="select-subtopic" class="block text-xs font-extrabold uppercase tracking-wider text-[#5A4532]">
+                            Sub-Topic Focus
+                        </label>
+                        <select id="select-subtopic" onchange="game.onSubtopicChange()" class="w-full bg-[#F5F2EB] border border-[#D8CEBC] focus:border-[#2E6F40] rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#2B201A] focus:outline-none">
+                            <option value="ALL">All Sub-Topics</option>
+                        </select>
+                    </div>
+
+                    <!-- Card Count / Sprint Size -->
+                    <div class="space-y-1.5">
+                        <label for="select-sprint-size" class="block text-xs font-extrabold uppercase tracking-wider text-[#5A4532]">
+                            Question Sprint
+                        </label>
+                        <select id="select-sprint-size" class="w-full bg-[#F5F2EB] border border-[#D8CEBC] focus:border-[#2E6F40] rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#2B201A] focus:outline-none">
+                            <option value="25" selected>25 Random Cards (Quick Sprint)</option>
+                            <option value="50">50 Random Cards (Extended)</option>
+                            <option value="ALL">Full Deck (All Available)</option>
+                        </select>
+                    </div>
+
+                    <!-- Starting Timer -->
+                    <div class="space-y-1.5">
+                        <label for="select-timer" class="block text-xs font-extrabold uppercase tracking-wider text-[#5A4532]">
+                            Starting Clock
+                        </label>
+                        <select id="select-timer" class="w-full bg-[#F5F2EB] border border-[#D8CEBC] focus:border-[#2E6F40] rounded-xl px-3.5 py-2.5 text-sm font-bold text-[#2B201A] focus:outline-none">
+                            <option value="60" selected>60 Seconds (Standard)</option>
+                            <option value="90">90 Seconds (Classroom)</option>
+                            <option value="120">120 Seconds (Marathon)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Launch Button -->
+                <div class="pt-2">
+                    <button onclick="game.startRound()" class="btn-tactile w-full py-4 px-6 rounded-2xl bg-[#2E6F40] hover:bg-[#235631] text-[#FAF7F2] font-black text-base sm:text-lg tracking-wide flex items-center justify-center gap-2.5">
+                        <span>Start Time Attack</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             VIEW 2: TIME ATTACK GAMEPLAY SCREEN
+             ========================================================= -->
+        <section id="view-play" class="hidden max-w-3xl mx-auto w-full space-y-4 sm:space-y-5">
+            <!-- Top HUD Strip -->
+            <div class="bg-[#FAF7F2] border border-[#D8CEBC] rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <!-- Question Progress & Streak -->
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <div class="px-3 py-1.5 rounded-xl bg-[#EFE9DD] border border-[#D8CEBC] text-xs font-bold text-[#5A4532]">
+                            Q <strong id="hud-q-current" class="text-[#2B201A] text-sm">1</strong> / <strong id="hud-q-total" class="text-[#2B201A]">25</strong>
+                        </div>
+
+                        <div id="hud-streak-pill" class="px-3 py-1.5 rounded-xl bg-[#EFE9DD] border border-[#D8CEBC] flex items-center gap-1.5 transition-all">
+                            <span class="text-sm">🔥</span>
+                            <span class="text-xs font-bold text-[#5A4532]">Streak <strong id="hud-streak" class="text-[#2B201A]">0</strong></span>
+                            <span id="hud-multiplier" class="ml-1 px-1.5 py-0.5 rounded bg-[#F7EFE0] border border-[#B5852A]/40 text-[#B5852A] text-[11px] font-black">
+                                1x
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Countdown Clock -->
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5A4532] hidden sm:inline">Clock</span>
+                        <div id="hud-timer-badge" class="px-3.5 py-1.5 rounded-xl bg-[#E6F0E8] border border-[#2E6F40]/40 text-[#2E6F40] font-black text-lg sm:text-xl tabular-nums transition-colors">
+                            60s
+                        </div>
+                    </div>
+
+                    <!-- Live Score -->
+                    <div class="text-right">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#5A4532] block">Score</span>
+                        <span id="hud-score" class="font-black text-xl sm:text-2xl text-[#2E6F40] tabular-nums">0</span>
+                    </div>
+                </div>
+
+                <!-- Live Countdown Bar (Shifts Green -> Gold -> Brick Red) -->
+                <div class="w-full h-2.5 bg-[#EFE9DD] border border-[#D8CEBC] rounded-full overflow-hidden">
+                    <div id="hud-time-bar" class="h-full bg-[#2E6F40] transition-all duration-300" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- Question & Multiple-Choice Card -->
+            <div id="question-card" class="bg-[#FAF7F2] border border-[#D8CEBC] rounded-3xl p-5 sm:p-8 shadow-sm space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="card-subtopic-tag" class="px-3 py-1 rounded-full bg-[#EFE9DD] border border-[#D8CEBC] text-[#5A4532] text-xs font-bold">
+                        Germany 1890–1945
+                    </span>
+                    <span id="card-feedback-banner" class="text-xs font-black uppercase tracking-wider opacity-0 transition-opacity">
+                        +100 PTS
+                    </span>
+                </div>
+
+                <h2 id="card-question-text" class="text-xl sm:text-2xl md:text-[26px] font-extrabold text-[#2B201A] leading-snug">
+                    Loading question...
+                </h2>
+
+                <!-- 4 Answer Buttons -->
+                <div id="card-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                    <!-- Injected via JS -->
+                </div>
+
+                <div class="pt-1 flex items-center justify-between text-[11px] text-[#5A4532] font-medium border-t border-[#D8CEBC]/70">
+                    <span>Tip: Press keys <kbd class="px-1.5 py-0.5 rounded bg-[#EFE9DD] border border-[#D8CEBC] font-bold text-[#2B201A]">1</kbd>–<kbd class="px-1.5 py-0.5 rounded bg-[#EFE9DD] border border-[#D8CEBC] font-bold text-[#2B201A]">4</kbd> on a keyboard for rapid answers</span>
+                    <span>+3s every 3 streak</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             VIEW 3: END-OF-ROUND SUMMARY & REVIEW
+             ========================================================= -->
+        <section id="view-summary" class="hidden max-w-3xl mx-auto w-full animate-pop space-y-6">
+            <div class="bg-[#FAF7F2] border border-[#D8CEBC] rounded-3xl p-6 sm:p-8 text-center shadow-sm space-y-6">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-[#F7EFE0] border-2 border-[#B5852A]/40 flex items-center justify-center text-3xl shadow-sm">
+                    🏆
+                </div>
+
+                <div class="space-y-1">
+                    <h2 id="sum-headline" class="text-2xl sm:text-4xl font-black text-[#2B201A]">Time Up!</h2>
+                    <p id="sum-subtitle" class="text-sm sm:text-base text-[#5A4532]">
+                        Here is your round breakdown and missed questions to revise.
+                    </p>
+                </div>
+
+                <!-- 4-Stat Summary Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto">
+                    <div class="bg-[#F5F2EB] border border-[#D8CEBC] rounded-2xl p-3.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5A4532] block">Final Score</span>
+                        <span id="sum-score" class="font-black text-2xl text-[#2E6F40] tabular-nums">0</span>
+                    </div>
+                    <div class="bg-[#F5F2EB] border border-[#D8CEBC] rounded-2xl p-3.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5A4532] block">Accuracy</span>
+                        <span id="sum-accuracy" class="font-black text-2xl text-[#2B201A] tabular-nums">100%</span>
+                    </div>
+                    <div class="bg-[#F5F2EB] border border-[#D8CEBC] rounded-2xl p-3.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5A4532] block">Best Streak</span>
+                        <span id="sum-streak" class="font-black text-2xl text-[#B5852A] tabular-nums">0</span>
+                    </div>
+                    <div class="bg-[#F5F2EB] border border-[#D8CEBC] rounded-2xl p-3.5">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5A4532] block">Answered</span>
+                        <span id="sum-answered" class="font-black text-2xl text-[#2B201A] tabular-nums">0</span>
+                    </div>
+                </div>
+
+                <!-- Replay / Change Topic Actions -->
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <button onclick="game.startRound()" class="btn-tactile px-6 py-3.5 rounded-xl bg-[#2E6F40] hover:bg-[#235631] text-[#FAF7F2] font-extrabold text-sm sm:text-base">
+                        Play Again
+                    </button>
+                    <button onclick="game.showSetup()" class="btn-tactile px-6 py-3.5 rounded-xl bg-[#EFE9DD] hover:bg-[#D8CEBC]/70 border border-[#D8CEBC] text-[#2B201A] font-extrabold text-sm sm:text-base">
+                        Change Topic / Settings
+                    </button>
+                </div>
+            </div>
+
+            <!-- Review Missed Questions Card -->
+            <div class="bg-[#FAF7F2] border border-[#D8CEBC] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-[#D8CEBC] pb-3">
+                    <h3 class="text-base sm:text-lg font-extrabold text-[#2B201A]">
+                        Review Missed Questions
+                    </h3>
+                    <span id="sum-missed-badge" class="px-2.5 py-1 rounded-lg bg-[#F8E8E6] border border-[#B83A2B]/30 text-[#B83A2B] text-xs font-extrabold">
+                        0 missed
+                    </span>
+                </div>
+
+                <div id="sum-missed-list" class="space-y-3">
+                    <!-- Missed items populated via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full py-3.5 text-center text-xs text-[#5A4532] border-t border-[#D8CEBC] bg-[#F5F2EB]">
+        GCSE History Revision • Time Attack & Streak Challenge
+    </footer>
+
+    <!-- =========================================================
+         JAVASCRIPT ENGINE & CURRICULUM DATA
+         ========================================================= -->
+    <script>
+        /**
+         * 1. WEB AUDIO API SOUND SYNTHESIZER
+         */
+        class SoundSynth {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                const onIcon = document.getElementById('icon-sound-on');
+                const offIcon = document.getElementById('icon-sound-off');
+                const label = document.getElementById('sound-label');
+                if (this.enabled) {
+                    onIcon.classList.remove('hidden');
+                    offIcon.classList.add('hidden');
+                    label.textContent = 'SFX ON';
+                    this.tone(520, 'sine', 0.08, 0.12);
+                } else {
+                    onIcon.classList.add('hidden');
+                    offIcon.classList.remove('hidden');
+                    label.textContent = 'SFX OFF';
+                }
+            }
+
+            tone(freq, type = 'sine', duration = 0.14, vol = 0.15, delay = 0) {
+                if (!this.enabled) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + delay);
+                    osc.stop(this.ctx.currentTime + delay + duration);
+                } catch (e) {}
+            }
+
+            correct(streak = 1) {
+                const base = Math.min(440 + streak * 32, 780);
+                this.tone(base, 'triangle', 0.11, 0.16, 0);
+                this.tone(base * 1.25, 'triangle', 0.16, 0.16, 0.07);
+            }
+
+            wrong() {
+                this.tone(185, 'sawtooth', 0.15, 0.13, 0);
+                this.tone(140, 'sawtooth', 0.22, 0.13, 0.11);
+            }
+
+            victory() {
+                [523.25, 659.25, 783.99, 1046.50].forEach((n, i) => {
+                    this.tone(n, 'triangle', 0.24, 0.16, i * 0.1);
+                });
+            }
+        }
+
+        const sound = new SoundSynth();
+
+        /**
+         * 2. CONFETTI CELEBRATION OVERLAY
+         */
+        class Confetti {
+            constructor() {
+                this.canvas = document.getElementById('confetti-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.particles = [];
+                this.running = false;
+                window.addEventListener('resize', () => this.resize());
+                this.resize();
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            burst(count = 45) {
+                const palette = ['#2E6F40', '#B83A2B', '#B5852A', '#5A4532', '#2B201A'];
+                for (let i = 0; i < count; i++) {
+                    this.particles.push({
+                        x: this.canvas.width * 0.5 + (Math.random() - 0.5) * 180,
+                        y: this.canvas.height * 0.42,
+                        vx: (Math.random() - 0.5) * 13,
+                        vy: (Math.random() - 1.1) * 13,
+                        size: Math.random() * 6 + 4,
+                        color: palette[Math.floor(Math.random() * palette.length)],
+                        rot: Math.random() * 360,
+                        vRot: (Math.random() - 0.5) * 10,
+                        life: 1
+                    });
+                }
+                if (!this.running) {
+                    this.running = true;
+                    this.tick();
+                }
+            }
+
+            tick() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.34;
+                    p.vx *= 0.98;
+                    p.rot += p.vRot;
+                    p.life -= 0.015;
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                        continue;
+                    }
+                    this.ctx.save();
+                    this.ctx.translate(p.x, p.y);
+                    this.ctx.rotate((p.rot * Math.PI) / 180);
+                    this.ctx.globalAlpha = Math.max(0, p.life);
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                    this.ctx.restore();
+                }
+                if (this.particles.length > 0) {
+                    requestAnimationFrame(() => this.tick());
+                } else {
+                    this.running = false;
+                }
+            }
+        }
+
+        const confetti = new Confetti();
+
+        /**
+         * 3. AQA GCSE HISTORY DECKS (Including Full 200-Card Germany 1890–1945 Deck)
+         */
+        const REVISION_DECKS = [
+            {
+                id: 'germany',
+                title: 'Germany 1890–1945',
+                subtitle: 'Kaiser, Weimar, Nazis & WWII',
+                badge: '200 Cards',
+                badgeClass: 'bg-[#B83A2B] text-[#FAF7F2]',
+                items: [
+                    // 1. Kaiser Wilhelm II, Weltpolitik & Naval Race (1-25)
+                    { topic: 'Kaiser & Weltpolitik', q: 'When did Kaiser Wilhelm II become Emperor of Germany?', a: '1888, following the brief reign of his father Frederick III' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'Who was the experienced Chancellor dismissed by Kaiser Wilhelm II in 1890?', a: 'Otto von Bismarck, who had previously avoided alienating Britain or Russia' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What was "Weltpolitik"?', a: 'Wilhelm II’s aggressive foreign policy aimed at making Germany a global superpower with an overseas empire' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'Why did Wilhelm II pursue Weltpolitik after 1890?', a: 'To gain colonies ("a place in the sun"), boost national prestige, and distract domestic socialists with imperial pride' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What was the Anglo-German Naval Race?', a: 'The competitive building of modern battleships (especially Dreadnoughts) between Britain and Germany from c.1898–1912' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'Who was the German Admiral who championed the expansion of the Imperial Navy?', a: 'Admiral Alfred von Tirpitz, State Secretary of the Naval Office' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What were the German Naval Laws (1898, 1900, 1906, 1908, 1912)?', a: 'Laws passed by the Reichstag to fund a large battleship fleet capable of challenging the Royal Navy' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'How did Britain respond to the launch of HMS Dreadnought in 1906?', a: 'Britain built even more Dreadnoughts rapidly and maintained its lead margin, turning an old rival into a firm enemy' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'Why did Weltpolitik backfire diplomatically on Germany?', a: 'It pushed Britain, France, and Russia closer together into the Triple Entente, encircling Germany' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What happened during the First Moroccan Crisis (1905–1906)?', a: 'Wilhelm II visited Tangier to challenge French influence in Morocco; at the Algeciras Conference (1906) Germany was isolated and France kept influence' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What happened during the Second Moroccan / Agadir Crisis (1911)?', a: 'Germany sent the gunboat Panther to Agadir; Britain backed France firmly and Germany gained only minor territory in French Congo' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What was the role of the Kaiser under the 1871 German Constitution?', a: 'He controlled foreign policy, commanded the armed forces, appointed/dismissed the Chancellor, and could dissolve the Reichstag' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What was the Reichstag?', a: 'The lower house of the German parliament, elected by adult males over 25, which could approve or reject budgets and laws' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What was the Bundesrat?', a: 'The upper house of the German parliament representing the 25 German states, dominated by Prussia and able to veto legislation' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'Who was the Chancellor and how was he accountable?', a: 'The chief minister appointed by the Kaiser; he answered to the Kaiser rather than a majority vote in the Reichstag' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'Why did rapid industrialisation create political tension before 1914?', a: 'Fast-growing industrial cities expanded the working class and strengthened the Social Democratic Party (SPD), threatening traditional elites' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What was the SPD (Social Democratic Party)?', a: 'A socialist party demanding better workers’ rights and more parliamentary democracy; it became the largest party in the Reichstag by 1912' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'How did the Kaiser handle rising socialist support?', a: 'He used Weltpolitik to rally nationalist pride, passed some welfare measures, and often clashed with or bypassed the Reichstag' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What was "Sammlungspolitik"?', a: 'A policy uniting conservative landowners (Junkers) and industrialists around nationalism and tariffs to resist socialism' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What was the Zabern Affair (1913)?', a: 'German army officers in Alsace-Lorraine arrested civilians unlawfully and mocked locals; the army was largely backed over civil law, showing military power' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What was the Schlieffen Plan?', a: 'Germany’s war plan to defeat France quickly via neutral Belgium before turning to fight Russia in the east' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'Why did Germany’s invasion of Belgium in August 1914 bring Britain into WWI?', a: 'Britain had guaranteed Belgian neutrality under the 1839 Treaty of London and opposed German dominance of Channel ports' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'What was "Burgfrieden" (political truce) in August 1914?', a: 'A temporary agreement among German political parties, including the SPD, to set aside internal disputes to support the war effort' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'Why was Germany’s pre-1914 economy strong?', a: 'Rich coal and iron reserves, modern railways, strong chemical and electrical industries, and high literacy and technical training' },
+                    { topic: 'Kaiser & Weltpolitik', q: 'How did militarism influence pre-WWI German society?', a: 'Army officers held high social status, duelling and military values were admired, and war was often glorified by elites' },
+
+                    // 2. Impact of WWI on Germany (26-42)
+                    { topic: 'Impact of WWI', q: 'What was the "Turnip Winter" of 1916–1917?', a: 'A severe food shortage caused by the Allied naval blockade and bad weather, forcing Germans to eat turnips meant for livestock' },
+                    { topic: 'Impact of WWI', q: 'How did the British naval blockade affect civilians in Germany?', a: 'It cut off food and raw material imports, causing malnutrition, rationing, black markets, and hundreds of thousands of starvation-linked deaths' },
+                    { topic: 'Impact of WWI', q: 'How did Germany finance World War I?', a: 'Mostly by borrowing and printing money rather than raising heavy taxes, causing wartime inflation and massive national debt' },
+                    { topic: 'Impact of WWI', q: 'Who were Hindenburg and Ludendorff by 1916–1918?', a: 'Top German generals who effectively ran a military dictatorship, sidelining civilian politicians and the Kaiser' },
+                    { topic: 'Impact of WWI', q: 'What happened in the Kiel Mutiny (late October / early November 1918)?', a: 'Sailors refused orders to launch a final suicidal battle against the Royal Navy, sparking mutinies and workers’/soldiers’ councils across Germany' },
+                    { topic: 'Impact of WWI', q: 'What was the German Revolution of November 1918?', a: 'Widespread strikes, mutinies, and protests that toppled German monarchs and forced the creation of a republic' },
+                    { topic: 'Impact of WWI', q: 'When did Kaiser Wilhelm II abdicate and flee to the Netherlands?', a: '9 November 1918' },
+                    { topic: 'Impact of WWI', q: 'Who proclaimed the German Republic on 9 November 1918?', a: 'Philipp Scheidemann (of the SPD), followed shortly by Karl Liebknecht proclaiming a socialist republic' },
+                    { topic: 'Impact of WWI', q: 'When was the WWI Armistice signed?', a: '11 November 1918' },
+                    { topic: 'Impact of WWI', q: 'Why did Ludendorff push for civilian politicians to take power in autumn 1918?', a: 'Realising defeat was near, generals wanted democratic politicians to seek peace and take blame for surrender rather than the army' },
+                    { topic: 'Impact of WWI', q: 'Approximately how many German soldiers died in World War I?', a: 'Around 2 million soldiers killed, plus over 4 million wounded' },
+                    { topic: 'Impact of WWI', q: 'How did WWI affect women’s roles in Germany?', a: 'Many women worked in munitions factories, transport, and offices, gaining wider employment experience and later winning the vote in 1919' },
+                    { topic: 'Impact of WWI', q: 'What was the "Stab in the Back" myth ("Dolchstosslegende")?', a: 'The false claim by nationalists and right-wingers that Germany did not lose militarily, but was betrayed at home by socialists, communists, and Jews' },
+                    { topic: 'Impact of WWI', q: 'Who were the "November Criminals"?', a: 'A derogatory label used by right-wing nationalists for the Weimar politicians who signed the Armistice and Treaty of Versailles' },
+                    { topic: 'Impact of WWI', q: 'What was the Treaty of Brest-Litovsk (March 1918)?', a: 'A harsh treaty imposed by Germany on Bolshevik Russia taking huge land, population, and resources—later used to argue Versailles was hypocritical' },
+                    { topic: 'Impact of WWI', q: 'How did the Spring Offensive of 1918 end for Germany?', a: 'Initial advances stalled, supplies ran low, exhaustion set in, and Allied counter-offensives pushed German forces back' },
+                    { topic: 'Impact of WWI', q: 'Why was war exhaustion high among German soldiers by autumn 1918?', a: 'Years of attrition, heavy casualties, poor rations, Spanish flu, and news of hardship back home broke morale' },
+
+                    // 3. Weimar Constitution & Treaty of Versailles (43-65)
+                    { topic: 'Weimar & Versailles', q: 'Why was the new republic’s constitution drawn up in Weimar rather than Berlin?', a: 'Berlin was unstable due to street fighting and protests, so delegates met in the calmer town of Weimar in February 1919' },
+                    { topic: 'Weimar & Versailles', q: 'Who became the first elected President of the Weimar Republic in 1919?', a: 'Friedrich Ebert (leader of the SPD)' },
+                    { topic: 'Weimar & Versailles', q: 'What voting system did the Weimar Reichstag use?', a: 'Proportional representation, where parties won seats matching their share of the national vote' },
+                    { topic: 'Weimar & Versailles', q: 'Why was proportional representation a weakness in the Weimar system?', a: 'It allowed many small parties to enter the Reichstag, making clear majorities rare and producing frequent, fragile coalition governments' },
+                    { topic: 'Weimar & Versailles', q: 'What did Article 48 of the Weimar Constitution allow?', a: 'The President could rule by emergency decree without Reichstag approval and suspend civil rights during crises' },
+                    { topic: 'Weimar & Versailles', q: 'How was Article 48 a double-edged sword?', a: 'It helped stabilise crises early on, but later allowed presidents and chancellors to bypass democracy and paved the way for dictatorship' },
+                    { topic: 'Weimar & Versailles', q: 'What democratic rights did the Weimar Constitution grant?', a: 'Universal suffrage for men and women aged 20+, freedom of speech, freedom of religion, and equality before the law' },
+                    { topic: 'Weimar & Versailles', q: 'What was the relationship between the President and Chancellor in Weimar Germany?', a: 'The President was elected every 7 years, commanded the armed forces, used Article 48, and appointed/dismissed the Chancellor' },
+                    { topic: 'Weimar & Versailles', q: 'How did the 18 German states (Länder) retain power under Weimar?', a: 'Germany remained a federal republic with state parliaments handling local matters like policing and education, though central power increased' },
+                    { topic: 'Weimar & Versailles', q: 'When was the Treaty of Versailles signed?', a: '28 June 1919' },
+                    { topic: 'Weimar & Versailles', q: 'What was Article 231 of the Treaty of Versailles?', a: 'The "War Guilt Clause", forcing Germany to accept sole blame for starting World War I' },
+                    { topic: 'Weimar & Versailles', q: 'Why was Article 231 so resented in Germany?', a: 'Germans felt other nations shared blame and saw it as a moral slur used to justify reparations and territory loss' },
+                    { topic: 'Weimar & Versailles', q: 'What sum of reparations was set for Germany in 1921?', a: '£6.6 billion (132 billion gold marks), paid mainly in money and goods over decades' },
+                    { topic: 'Weimar & Versailles', q: 'How much territory did Germany lose under the Treaty of Versailles?', a: 'Around 13% of its European land and roughly 10% of its population (around 6.5–7 million people)' },
+                    { topic: 'Weimar & Versailles', q: 'Which European territories were lost or separated from Germany at Versailles?', a: 'Alsace-Lorraine to France, West Prussia/Posen to Poland (Polish Corridor), Eupen-Malmedy to Belgium, North Schleswig to Denmark, and Danzig made a free city' },
+                    { topic: 'Weimar & Versailles', q: 'What happened to Germany’s overseas colonies?', a: 'All overseas colonies in Africa and the Pacific were taken away and run as League of Nations mandates by Allied powers' },
+                    { topic: 'Weimar & Versailles', q: 'What military limits were placed on Germany by the Treaty of Versailles?', a: 'Army capped at 100,000 men, no conscription, no tanks, no heavy artillery, no military air force, and navy limited to 6 battleships and no submarines' },
+                    { topic: 'Weimar & Versailles', q: 'What was the Rhineland demilitarisation clause?', a: 'Germany could keep no troops or fortifications within 50 km east of the Rhine, leaving its western border exposed' },
+                    { topic: 'Weimar & Versailles', q: 'What was "Anschluss" and what did Versailles say about it?', a: 'Union between Germany and Austria, which was strictly forbidden by the Treaty of Versailles' },
+                    { topic: 'Weimar & Versailles', q: 'Why did Germans call the Treaty of Versailles a "Diktat"?', a: 'Because Germany was not allowed to negotiate at the peace conference and had to accept the terms or face renewed invasion' },
+                    { topic: 'Weimar & Versailles', q: 'How did the Saar coalfield get treated under Versailles?', a: 'Placed under League of Nations control for 15 years with coal profits going to France, followed by a plebiscite' },
+                    { topic: 'Weimar & Versailles', q: 'Why did the Treaty of Versailles weaken the Weimar government’s authority?', a: 'Germans blamed the democratic politicians who signed it, fueling political extremism from both left and right' },
+                    { topic: 'Weimar & Versailles', q: 'How did the military cuts affect German pride and security?', a: 'A proud military tradition was humiliated, officers lost status, and many felt defenceless against neighbours' },
+
+                    // 4. Crises of 1919–1923 (66-92)
+                    { topic: 'Crises 1919–1923', q: 'Who led the Spartacist Uprising in January 1919?', a: 'Rosa Luxemburg and Karl Liebknecht (leaders of the German Communist Party, KPD)' },
+                    { topic: 'Crises 1919–1923', q: 'What were the Spartacists trying to achieve in Berlin in January 1919?', a: 'A communist revolution modelled on Lenin’s Bolshevik Revolution in Russia, replacing parliamentary rule with workers’ councils' },
+                    { topic: 'Crises 1919–1923', q: 'Who were the Freikorps?', a: 'Right-wing paramilitary units made up largely of demobilised, anti-communist soldiers and nationalists' },
+                    { topic: 'Crises 1919–1923', q: 'How did Ebert crush the Spartacist Uprising?', a: 'He relied on the Freikorps to put down the revolt violently, and Luxemburg and Liebknecht were murdered in custody' },
+                    { topic: 'Crises 1919–1923', q: 'How did using the Freikorps affect the Weimar government’s standing with the left?', a: 'It caused a bitter rift between the SPD and Communists (KPD), preventing left-wing unity against fascism later' },
+                    { topic: 'Crises 1919–1923', q: 'What was the Kapp Putsch (March 1920)?', a: 'A right-wing armed coup led by Wolfgang Kapp and Freikorps units to overthrow the Weimar government and restore authoritarian rule' },
+                    { topic: 'Crises 1919–1923', q: 'How was the Kapp Putsch defeated?', a: 'By a Berlin general strike called by the government and trade unions that shut down transport, power, and services' },
+                    { topic: 'Crises 1919–1923', q: 'Why did the Reichswehr (regular army) refuse to fire on the Freikorps during the Kapp Putsch?', a: 'General Hans von Seeckt declared "Reichswehr does not fire on Reichswehr", showing the army’s loyalty to Weimar was weak' },
+                    { topic: 'Crises 1919–1923', q: 'Approximately how many political assassinations occurred between 1919 and 1922?', a: 'Nearly 400 (mostly left-wing or moderate figures killed by right-wing extremists, while right-wingers often received lenient sentences)' },
+                    { topic: 'Crises 1919–1923', q: 'Who was Matthias Erzberger and what happened to him in 1921?', a: 'A moderate politician who signed the Armistice; he was assassinated by right-wing extremists' },
+                    { topic: 'Crises 1919–1923', q: 'Who was Walther Rathenau and what happened to him in 1922?', a: 'The Jewish Foreign Minister; he was assassinated by right-wing nationalists (Organisation Consul)' },
+                    { topic: 'Crises 1919–1923', q: 'Why did French and Belgian troops invade the Ruhr in January 1923?', a: 'Because Germany fell behind on reparations deliveries (such as coal and timber), and France wanted to seize industrial resources directly' },
+                    { topic: 'Crises 1919–1923', q: 'Why was the Ruhr vital to Germany’s economy?', a: 'It contained a huge share of Germany’s coal, iron, steel factories, and railways' },
+                    { topic: 'Crises 1919–1923', q: 'What was "passive resistance" in the Ruhr in 1923?', a: 'German workers went on strike and refused to cooperate with French and Belgian occupiers, backed by government wages' },
+                    { topic: 'Crises 1919–1923', q: 'How did the Ruhr occupation and passive resistance trigger hyperinflation in 1923?', a: 'Germany lost industrial output while paying striking workers and buying foreign goods, so the government printed vast amounts of paper money' },
+                    { topic: 'Crises 1919–1923', q: 'What is hyperinflation?', a: 'Extremely rapid, out-of-control price inflation where money loses its value almost daily' },
+                    { topic: 'Crises 1919–1923', q: 'How did hyperinflation affect people with savings or fixed pensions?', a: 'Life savings, pensions, and bank deposits became virtually worthless overnight' },
+                    { topic: 'Crises 1919–1923', q: 'Who suffered particularly badly from hyperinflation?', a: 'The middle class (Mittelstand), pensioners, and savers—many of whom later resented Weimar and turned toward extremists' },
+                    { topic: 'Crises 1919–1923', q: 'Did anyone gain temporarily during hyperinflation?', a: 'People with large debts or mortgages could pay them off cheaply, and some property/business owners with assets or foreign currency fared better' },
+                    { topic: 'Crises 1919–1923', q: 'How did workers experience hyperinflation day to day?', a: 'Wages were paid daily or twice a day, and workers rushed to spend money immediately before prices jumped again' },
+                    { topic: 'Crises 1919–1923', q: 'What was the Munich (Beer Hall) Putsch of November 1923?', a: 'An attempted armed takeover in Bavaria led by Adolf Hitler and the Nazis, starting at a Munich beer hall' },
+                    { topic: 'Crises 1919–1923', q: 'Who was General Erich Ludendorff’s role in the Munich Putsch?', a: 'A famous WWI general who marched alongside Hitler to give the coup prestige and attract nationalists and army backing' },
+                    { topic: 'Crises 1919–1923', q: 'Why did the Munich Putsch fail?', a: 'Bavarian leaders (Kahr, Seisser, Lossow) withdrew support, police fired on the march killing 16 Nazis, and Hitler was arrested' },
+                    { topic: 'Crises 1919–1923', q: 'What happened to Hitler after the Munich Putsch?', a: 'He was tried for treason, used the courtroom as a propaganda platform, received a lenient 5-year sentence (serving ~9 months), and wrote Mein Kampf' },
+                    { topic: 'Crises 1919–1923', q: 'What lesson did Hitler draw from the failure of the Munich Putsch?', a: 'That seizing power by force failed against the state, so the Nazis needed to win power legally through elections and mass propaganda' },
+                    { topic: 'Crises 1919–1923', q: 'What happened in Saxony and Thuringia in autumn 1923?', a: 'Left-wing/communist unrest led the Weimar government to send in army troops to restore order' },
+                    { topic: 'Crises 1919–1923', q: 'How did 1923 nearly break the Weimar Republic?', a: 'It faced foreign invasion in the Ruhr, hyperinflation, communist unrest, and a Nazi coup attempt all in the same year' },
+
+                    // 5. Stresemann Era, Recovery & Golden Twenties (93-118)
+                    { topic: 'Stresemann & Golden Twenties', q: 'Who was Gustav Stresemann and what role did he play from 1923 to 1929?', a: 'Chancellor briefly in 1923 and Foreign Minister (1923–1929), leading economic stabilisation and foreign policy recovery' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'What unpopular decision did Stresemann make in September 1923 to stop hyperinflation?', a: 'He called off passive resistance in the Ruhr, angering nationalists but starting stabilisation' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'What was the Rentenmark (November 1923)?', a: 'A temporary new currency backed by land and industrial assets to replace the collapsed mark and end hyperinflation' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'What replaced the Rentenmark in 1924?', a: 'The permanent Reichsmark, keeping currency stability' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'What was the Dawes Plan (1924)?', a: 'An agreement reorganising reparations payments and providing large US loans (800 million gold marks) to boost German industry' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'Why was the Dawes Plan risky for Germany’s long-term economy?', a: 'German recovery became heavily dependent on American loans that could be recalled quickly if the US economy hit trouble' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'What was the Young Plan (1929)?', a: 'A plan reducing total reparations by around 20% and stretching payments over 59 years until 1988, alongside Allied evacuation of the Rhineland' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'How did nationalists like Hitler react to the Young Plan?', a: 'They campaigned fiercely against it, arguing paying reparations until 1988 enslaved future generations to foreign powers' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'What were the Locarno Treaties (1925)?', a: 'Agreements where Germany accepted its western borders with France and Belgium (and demilitarised Rhineland) while leaving eastern borders open' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'Why was Locarno a major diplomatic milestone?', a: 'It improved relations with France and Britain, reduced fears of war in Western Europe, and paved the way for Germany joining the League of Nations' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'When did Germany join the League of Nations?', a: '1926, gaining a permanent seat on the League Council as a sign of restored international respect' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'What was the Kellogg-Briand Pact (1928)?', a: 'An international agreement signed by Germany and over 60 nations renouncing war as an instrument of national policy' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'What was the "Golden Twenties" in Weimar culture?', a: 'A period of creative explosion in Berlin and major cities across cabaret, theatre, literature, architecture, and cinema' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'Who was Marlene Dietrich?', a: 'A famous Weimar film star and cabaret singer known internationally for roles such as The Blue Angel (1930)' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'What was the Bauhaus movement?', a: 'An influential modern design, architecture, and art school (founded by Walter Gropius) favouring clean, functional, modern styles' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'Who were George Grosz and Otto Dix?', a: 'Artists whose sharp, satirical paintings exposed war horrors, corruption, and social inequality in Weimar Germany' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'Who was Erich Maria Remarque?', a: 'Author of the anti-war novel "All Quiet on the Western Front" (1929), depicting the grim reality of trench warfare' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'How did cultural freedom in Weimar Germany divide society?', a: 'Liberals and youth welcomed modern freedom, while conservatives and Nazis condemned it as "degenerate" and un-German' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'How did women’s lives change during the Weimar Republic?', a: 'Women gained the vote, entered more jobs and professions, and some adopted the "New Woman" fashion (short hair, shorter skirts, more social independence)' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'How did living standards and welfare improve in the mid-1920s?', a: 'Real wages rose for many workers, new housing was built, and unemployment insurance (1927) helped protect workers' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'Why was Weimar stability still fragile beneath the surface in 1924–1929?', a: 'Coalitions still collapsed often, farmers faced falling prices, extremists waited for crises, and US loans underpinned recovery' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'Who was elected President after Friedrich Ebert died in 1925?', a: 'Paul von Hindenburg, a famous WWI field marshal and conservative monarchist' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'Why was Hindenburg’s election as President significant?', a: 'A prominent conservative who disliked democracy now held top executive power, though he initially swore to uphold the constitution' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'When did Gustav Stresemann die?', a: 'October 1929—just weeks before the Wall Street Crash' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'How did Hitler rebuild the NSDAP between 1924 and 1928?', a: 'He refounded the party in 1925, expanded regional branches (Gaue), built the SA, and shifted toward political campaigning while votes stayed low in 1928' },
+                    { topic: 'Stresemann & Golden Twenties', q: 'What share of the Reichstag vote did the Nazis win in the May 1928 election?', a: 'Only 2.6% (12 seats), showing Weimar seemed stable before the Depression hit' },
+
+                    // 6. Depression, Rise of Nazis & Road to Power 1929–1933 (119-145)
+                    { topic: 'Depression & Rise of Nazis', q: 'What happened on Wall Street in October 1929?', a: 'The US stock market crashed, triggering the Great Depression across the USA and much of the world' },
+                    { topic: 'Depression & Rise of Nazis', q: 'How did the Wall Street Crash quickly hit Germany?', a: 'American banks called in loans and stopped new lending, causing German businesses to collapse and unemployment to soar' },
+                    { topic: 'Depression & Rise of Nazis', q: 'How high did German unemployment rise by early 1932–1933?', a: 'To around 6 million unemployed (over one in three insured workers)' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Why did the "Grand Coalition" government collapse in March 1930?', a: 'Parties disagreed over how to handle rising unemployment benefits and taxes during the economic slump' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Who became Chancellor after the Grand Coalition collapsed in 1930?', a: 'Heinrich Brüning (Centre Party), who relied heavily on President Hindenburg’s Article 48 decrees rather than Reichstag votes' },
+                    { topic: 'Depression & Rise of Nazis', q: 'What was Brüning’s economic policy during the Depression?', a: 'Deflationary austerity—cutting government spending, lowering wages and benefits, and raising taxes—which worsened hardship for many Germans' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Why was Brüning nicknamed the "Hunger Chancellor"?', a: 'Because austerity cuts and high unemployment pushed millions into severe poverty and hunger' },
+                    { topic: 'Depression & Rise of Nazis', q: 'How did Nazi election results surge during the Depression?', a: 'From 2.6% in 1928 to 18.3% in Sept 1930, and 37.3% (largest party) in July 1932' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Who tended to vote for the Nazi Party (NSDAP) during the Depression?', a: 'Unemployed workers, struggling middle-class savers and small business owners, farmers hurt by low prices, and young voters' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Why did many wealthy industrialists and landowners warm to Hitler?', a: 'They feared communism (KPD) and wanted strong anti-communist order, lower taxes/wages, and rearmament' },
+                    { topic: 'Depression & Rise of Nazis', q: 'How did Hitler’s public speaking and rallies appeal to crowds?', a: 'He used dramatic staging, simple emotional slogans, scapegoats, and forceful delivery to project strength and certainty' },
+                    { topic: 'Depression & Rise of Nazis', q: 'What was the SA ("Stormtroopers" / Brownshirts)?', a: 'The Nazi paramilitary wing led by Ernst Röhm that intimidated rivals, broke up opposition meetings, and fought street battles with communists' },
+                    { topic: 'Depression & Rise of Nazis', q: 'How did street violence between Nazis and Communists affect voters?', a: 'Many middle-class and conservative citizens grew terrified of chaos and looked for a "strong man" to restore law and order' },
+                    { topic: 'Depression & Rise of Nazis', q: 'What was the 25-Point Programme (1920)?', a: 'The Nazis’ early manifesto combining nationalism, anti-Semitism, cancellation of Versailles, Lebensraum, and appeals to workers and small businesses' },
+                    { topic: 'Depression & Rise of Nazis', q: 'What did "Lebensraum" mean in Nazi ideology?', a: 'Living space in Eastern Europe to be conquered for the "Aryan" population, displacing or enslaving Slavs and targeting Jews' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Who ran against Hitler in the 1932 Presidential election?', a: 'Paul von Hindenburg (backed by moderates and even reluctant socialists as the lesser evil) and Ernst Thälmann (Communist leader)' },
+                    { topic: 'Depression & Rise of Nazis', q: 'What happened in the 1932 Presidential election run-off?', a: 'Hindenburg won re-election with ~53%, while Hitler came second with ~36.8%—showing massive Nazi momentum' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Why did Hindenburg dismiss Chancellor Brüning in May 1932?', a: 'Hindenburg lost confidence in him over land reform plans, austerity, and political isolation' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Who became Chancellor after Brüning in June 1932?', a: 'Franz von Papen, an aristocratic conservative politician with little Reichstag support' },
+                    { topic: 'Depression & Rise of Nazis', q: 'What happened in the July 1932 Reichstag election?', a: 'The Nazis won 230 seats (37.3%), becoming the largest single party, though still without an overall majority' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Why did Hitler refuse to become Vice-Chancellor under von Papen in 1932?', a: 'Hitler demanded full Chancellorship so he could control the government rather than serve as a junior figurehead' },
+                    { topic: 'Depression & Rise of Nazis', q: 'What happened in the November 1932 Reichstag election?', a: 'Nazi support dipped slightly to ~33.1% (196 seats), leading some to think the Nazi peak might be passing' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Who succeeded von Papen as Chancellor in December 1932?', a: 'General Kurt von Schleicher, who tried to build a broad backing including moderate Nazis and trade unions but failed' },
+                    { topic: 'Depression & Rise of Nazis', q: 'How did Franz von Papen engineer Hitler’s appointment as Chancellor in January 1933?', a: 'Piqued by Schleicher, von Papen struck a backroom deal with Hindenburg and conservatives to make Hitler Chancellor with conservatives boxing him in' },
+                    { topic: 'Depression & Rise of Nazis', q: 'When was Adolf Hitler appointed Chancellor of Germany?', a: '30 January 1933' },
+                    { topic: 'Depression & Rise of Nazis', q: 'Why was the "boxing-in" strategy by von Papen and Hindenburg a fatal miscalculation?', a: 'Hitler had only three Nazis in the initial cabinet (including Göring and Frick) but quickly used state power, emergency laws, and terror to outmanoeuvre conservatives' },
+                    { topic: 'Depression & Rise of Nazis', q: 'What was "Gleichschaltung" (co-ordination)?', a: 'The Nazi process of bringing all aspects of German life—politics, law, media, youth, culture, and institutions—under Nazi control' },
+
+                    // 7. Consolidation of Power (146-162)
+                    { topic: 'Consolidation of Power', q: 'When did the Reichstag Fire occur?', a: '27 February 1933, just days before the March 1933 election' },
+                    { topic: 'Consolidation of Power', q: 'Who was arrested at the scene of the Reichstag Fire?', a: 'Marinus van der Lubbe, a young Dutch communist, whom the Nazis claimed was part of a wider communist plot' },
+                    { topic: 'Consolidation of Power', q: 'How did Hitler exploit the Reichstag Fire?', a: 'He persuaded Hindenburg to issue the Reichstag Fire Decree (28 Feb 1933), suspending civil liberties, arresting communists, and curbing rival press' },
+                    { topic: 'Consolidation of Power', q: 'What happened in the March 1933 Reichstag election?', a: 'Despite intimidation and censorship, Nazis won 43.9% (288 seats) and allied with nationalists (DNVP) for a slim majority, then banned KPD deputies' },
+                    { topic: 'Consolidation of Power', q: 'What was the Enabling Act (March 1933)?', a: 'A law passed by the Reichstag allowing Hitler’s cabinet to pass laws without the Reichstag or President for four years, effectively ending parliamentary democracy' },
+                    { topic: 'Consolidation of Power', q: 'How did Hitler get the two-thirds Reichstag majority needed for the Enabling Act?', a: 'By using SA intimidation, excluding/arresting Communist (KPD) members, and winning over the Centre Party with promises while SPD voted bravely against it' },
+                    { topic: 'Consolidation of Power', q: 'What happened to trade unions in May 1933?', a: 'They were banned, their leaders arrested, their funds seized, and replaced by the Nazi-controlled German Labour Front (DAF)' },
+                    { topic: 'Consolidation of Power', q: 'What happened to other political parties by July 1933?', a: 'Socialists and other parties were banned or pressured to dissolve, making the NSDAP the sole legal party (One-Party State)' },
+                    { topic: 'Consolidation of Power', q: 'What happened to local state governments (Länder) in 1933–1934?', a: 'State parliaments were abolished or subordinated to Nazi governors (Reichsstatthalter), centralising power in Berlin' },
+                    { topic: 'Consolidation of Power', q: 'What was the Night of the Long Knives (30 June – 2 July 1934)?', a: 'A bloody purge in which the SS killed Ernst Röhm and dozens of top SA leaders along with other political rivals like Schleicher' },
+                    { topic: 'Consolidation of Power', q: 'Why did Hitler order the Night of the Long Knives?', a: 'Röhm’s SA wanted a "second revolution" and to absorb the army, worrying generals and big business; purging Röhm won army loyalty and removed rivals' },
+                    { topic: 'Consolidation of Power', q: 'What role did the SS play during the Night of the Long Knives?', a: 'Heinrich Himmler’s SS carried out the arrests and executions, rising in power as a result' },
+                    { topic: 'Consolidation of Power', q: 'When did President Paul von Hindenburg die?', a: '2 August 1934' },
+                    { topic: 'Consolidation of Power', q: 'How did Hitler become "Führer" after Hindenburg’s death?', a: 'Hitler merged the offices of Chancellor and President into the title "Führer and Reich Chancellor" and became Supreme Commander of the armed forces' },
+                    { topic: 'Consolidation of Power', q: 'What was the Army Oath sworn in August 1934?', a: 'Soldiers swore personal obedience to Adolf Hitler rather than to the constitution or country' },
+                    { topic: 'Consolidation of Power', q: 'What was the August 1934 plebiscite on Hitler becoming Führer?', a: 'A heavily controlled national vote in which ~90% approved Hitler’s combined powers amid propaganda and pressure' },
+                    { topic: 'Consolidation of Power', q: 'How did the legal system change under Nazi rule?', a: 'Judges had to join the Nazi Lawyers League, cases could be tried in special Nazi courts (like the People’s Court), and law served the "will of the Führer"' },
+
+                    // 8. Police State, Propaganda, Youth, Women, Church & Opposition (163-182)
+                    { topic: 'Police State & Society', q: 'Who led the SS (Schutzstaffel) and how did it grow?', a: 'Heinrich Himmler; originally Hitler’s bodyguard, it grew into a powerful elite force running policing, racial policy, and concentration camps' },
+                    { topic: 'Police State & Society', q: 'What was the Gestapo?', a: 'The secret state police, led in practice by Reinhard Heydrich under Himmler, famous for surveillance, informers, and arrest without trial ("protective custody")' },
+                    { topic: 'Police State & Society', q: 'What was the SD (Sicherheitsdienst)?', a: 'The SS intelligence and security service gathering information on real or suspected opponents and public mood' },
+                    { topic: 'Police State & Society', q: 'What were early concentration camps like from 1933 onward?', a: 'Initially run by SA/SS for political prisoners (communists, socialists, critics) with harsh labour and beatings, later expanding into extermination camps' },
+                    { topic: 'Police State & Society', q: 'Who ran the Reich Ministry of Public Enlightenment and Propaganda?', a: 'Joseph Goebbels' },
+                    { topic: 'Police State & Society', q: 'How did the Nazis use radio to spread propaganda?', a: 'Cheap "People’s Receivers" (Volksempfänger) were mass-produced, broadcasts were state-controlled, and communal loudspeakers played speeches and news' },
+                    { topic: 'Police State & Society', q: 'How were films, books, and newspapers controlled?', a: 'Censorship banned critical or Jewish/modernist works, book burnings took place (May 1933), newspapers were tightly regulated, and propaganda films promoted Nazi themes' },
+                    { topic: 'Police State & Society', q: 'What were the Nuremberg Rallies?', a: 'Massive, choreographed annual Nazi spectacles featuring torches, banners, marching, speeches, and unity to inspire awe and belonging' },
+                    { topic: 'Police State & Society', q: 'What were the "Three Ks" for women under Nazi ideology?', a: 'Kinder, Küche, Kirche (Children, Kitchen, Church), encouraging motherhood and domestic roles' },
+                    { topic: 'Police State & Society', q: 'What policies did Nazis use to boost birth rates and marriage?', a: 'Marriage loans (with reductions for each child), the Mother’s Cross medal, and Nazi women’s organisations—though labour needs later pulled women back into work' },
+                    { topic: 'Police State & Society', q: 'What were the Hitler Youth (Hitlerjugend) and BDM?', a: 'State youth organisations training boys physically and militarily for future soldiers, and girls (League of German Maidens) for domestic life and motherhood' },
+                    { topic: 'Police State & Society', q: 'How did the Nazis reshape school education?', a: 'Curricula emphasised nationalism, physical fitness, obedience, and Nazi racial theory, while textbooks and teachers were brought into line' },
+                    { topic: 'Police State & Society', q: 'What was the Reich Church ("German Christians")?', a: 'A pro-Nazi Protestant movement trying to blend Christianity with Nazi ideology and remove Jewish influences' },
+                    { topic: 'Police State & Society', q: 'Who was Martin Niemöller and what was the Confessing Church?', a: 'Pastors including Niemöller and Dietrich Bonhoeffer formed the Confessing Church to resist Nazi interference in Christian teaching; Niemöller was imprisoned in a camp' },
+                    { topic: 'Police State & Society', q: 'What was the 1933 Concordat?', a: 'An agreement between the Nazi regime and the Vatican promising religious freedom for Catholics in exchange for staying out of politics—frequently broken by Nazis' },
+                    { topic: 'Police State & Society', q: 'Why was open mass opposition inside Germany difficult?', a: 'Fear of Gestapo arrest, informers, concentration camps, propaganda, and early economic/foreign policy gains discouraged open revolt' },
+                    { topic: 'Police State & Society', q: 'Who were the Swing Youth ("Swingjugend")?', a: 'Urban teenagers who rejected strict Nazi youth rules, listened to forbidden jazz/swing music, dressed stylishly, and socialised freely' },
+                    { topic: 'Police State & Society', q: 'Who was the White Rose group?', a: 'A non-violent student and professor resistance group at Munich University (including Hans and Sophie Scholl) that distributed anti-Nazi leaflets during WWII' },
+                    { topic: 'Police State & Society', q: 'What was the July Bomb Plot of 1944?', a: 'An assassination attempt against Hitler led by Colonel Claus von Stauffenberg and army officers using a briefcase bomb at the Wolf’s Lair; it failed' },
+                    { topic: 'Police State & Society', q: 'Why did many Germans still support or accept Hitler in the mid-to-late 1930s?', a: 'Falling unemployment, visible public works, restored national pride, and early diplomatic/territorial gains won genuine backing for many' },
+
+                    // 9. Economic Recovery, Persecution of Minorities & WWII Home Front (183-200)
+                    { topic: 'Economy, Persecution & WWII', q: 'What was the Reich Labour Service (RAD)?', a: 'A scheme requiring young men to do public work (such as draining marshes, building roads, and forestry), initially voluntary and later compulsory' },
+                    { topic: 'Economy, Persecution & WWII', q: 'How did building autobahns (motorways) help Germany?', a: 'It created jobs, improved transport across Germany, and supported military mobility—though total job creation was smaller than Nazi propaganda claimed' },
+                    { topic: 'Economy, Persecution & WWII', q: 'How did rearmament drive economic recovery from 1935 onward?', a: 'Massive government spending on weapons, ships, aircraft, uniforms, and factories rapidly absorbed unemployed workers' },
+                    { topic: 'Economy, Persecution & WWII', q: 'How did the Nazis treat workers’ rights through the DAF (German Labour Front)?', a: 'Independent trade unions and strikes were banned; the DAF set wages/conditions and kept workers disciplined' },
+                    { topic: 'Economy, Persecution & WWII', q: 'What was "Strength through Joy" (Kraft durch Freude / KdF)?', a: 'A Nazi leisure organisation offering cheap holidays, concerts, sports, and savings schemes (like the Volkswagen Beetle) to reward and control workers' },
+                    { topic: 'Economy, Persecution & WWII', q: 'What was "Beauty of Labour" (Schönheit der Arbeit)?', a: 'A KdF campaign encouraging employers to improve workplace conditions like canteens, washrooms, and lighting' },
+                    { topic: 'Economy, Persecution & WWII', q: 'How did Nazi policies manipulate unemployment statistics?', a: 'Women and Jews were pushed out of official workforce figures, political prisoners weren’t counted, and conscripts/RAD workers reduced jobless totals' },
+                    { topic: 'Economy, Persecution & WWII', q: 'Who was Hjalmar Schacht vs. Hermann Göring in the Nazi economy?', a: 'Schacht favoured cautious financial management and controlled rearmament, while Göring pushed aggressive four-year rearmament and autarky (self-sufficiency)' },
+                    { topic: 'Economy, Persecution & WWII', q: 'What was the April 1933 boycott of Jewish businesses?', a: 'An early nationwide Nazi action posting SA guards outside Jewish shops, doctors, and lawyers to deter customers' },
+                    { topic: 'Economy, Persecution & WWII', q: 'What were the Nuremberg Laws of September 1935?', a: 'The Reich Citizenship Law (stripping Jews of German citizenship) and the Law for the Protection of German Blood and Honour (banning marriage/relations between Jews and non-Jews)' },
+                    { topic: 'Economy, Persecution & WWII', q: 'What was "Aryanisation"?', a: 'The forced transfer or seizure of Jewish-owned businesses, property, and assets into non-Jewish German hands' },
+                    { topic: 'Economy, Persecution & WWII', q: 'What happened during Kristallnacht ("Night of Broken Glass") in November 1938?', a: 'Widespread Nazi-instigated attacks across Germany and Austria destroying synagogues, shops, and homes, killing around 90+ Jews and arresting ~30,000 Jewish men' },
+                    { topic: 'Economy, Persecution & WWII', q: 'How did Nazi persecution escalate from discrimination to genocide during WWII?', a: 'From boycotts, laws, and violence in the 1930s to ghettos, mobile killing squads (Einsatzgruppen), and extermination camps ("Final Solution") during WWII' },
+                    { topic: 'Economy, Persecution & WWII', q: 'Which other minority groups were persecuted by the Nazi regime?', a: 'Roma and Sinti ("Gypsies"), disabled people (including the secret T4 murder programme), Jehovah’s Witnesses, gay men, and political prisoners' },
+                    { topic: 'Economy, Persecution & WWII', q: 'How did World War II affect the German home front at first (1939–1941)?', a: 'Early victories brought plundered resources and strict rationing, while civilian life was not yet heavily bombed' },
+                    { topic: 'Economy, Persecution & WWII', q: 'Who was Albert Speer and what was "Total War" (1943–1944)?', a: 'Armaments minister Speer streamlined war production and used forced/slave labour as Germany shifted to "Total War" after defeats like Stalingrad' },
+                    { topic: 'Economy, Persecution & WWII', q: 'How did Allied bombing affect German civilians from 1942–1945?', a: 'Heavy British and US air raids destroyed cities (such as Hamburg and Dresden), caused severe casualties, made millions homeless, and shattered morale' },
+                    { topic: 'Economy, Persecution & WWII', q: 'What happened to Germany in spring 1945 as WWII ended?', a: 'Allied forces invaded from east and west, cities lay in ruins, Hitler died by suicide in April 1945, and Germany surrendered unconditionally in May 1945' }
+                ]
+            },
+            {
+                id: 'coldwar',
+                title: 'Cold War 1945–1972',
+                subtitle: 'Superpower Tensions & Crises',
+                badge: '12 Cards',
+                badgeClass: 'bg-[#2E6F40] text-[#FAF7F2]',
+                items: [
+                    { topic: 'Cold War Origins', q: 'The Truman Doctrine (1947)', a: 'US policy pledging economic and military aid to contain the spread of Communism' },
+                    { topic: 'Cold War Origins', q: 'The Marshall Plan (1948)', a: '$13 billion US economic aid package to rebuild Western Europe and prevent Communism' },
+                    { topic: 'Cold War Crises', q: 'Berlin Blockade & Airlift (1948–49)', a: 'Stalin cut off West Berlin; Western Allies supplied the city by plane for 11 months' },
+                    { topic: 'Alliances', q: 'Formation of NATO (1949)', a: 'Defensive military alliance formed by the USA, Canada, and Western European nations' },
+                    { topic: 'Alliances', q: 'The Warsaw Pact (1955)', a: 'Soviet-led military alliance of Eastern Bloc countries created in response to West Germany joining NATO' },
+                    { topic: 'Cold War Crises', q: 'Hungarian Uprising (1956)', a: 'Imre Nagy tried to leave the Warsaw Pact; crushed by Soviet tanks with 20,000+ Hungarians killed' },
+                    { topic: 'Cold War Crises', q: 'Construction of the Berlin Wall (1961)', a: 'Built by Khrushchev to stop the brain drain of skilled refugees fleeing East Germany' },
+                    { topic: 'Cuba Crisis', q: 'Bay of Pigs Invasion (1961)', a: 'Failed CIA-backed invasion of Cuba by exiles that pushed Fidel Castro closer to the USSR' },
+                    { topic: 'Cuba Crisis', q: 'Cuban Missile Crisis (October 1962)', a: '13-day nuclear standoff resolved when USSR removed Cuban missiles and USA pledged not to invade' },
+                    { topic: 'Czechoslovakia', q: 'The Prague Spring (1968)', a: 'Alexander Dubček’s reforms in Czechoslovakia ("Socialism with a human face") crushed by Soviet forces' },
+                    { topic: 'Czechoslovakia', q: 'The Brezhnev Doctrine (1968)', a: 'Declared the USSR would use force if any Warsaw Pact nation threatened Communist rule' },
+                    { topic: 'Détente', q: 'SALT I Treaty (1972)', a: 'Strategic Arms Limitation Talks agreement capping nuclear missile launchers during Détente' }
+                ]
+            },
+            {
+                id: 'health',
+                title: 'Health & the People',
+                subtitle: 'c.1000 to the Present Day',
+                badge: '12 Cards',
+                badgeClass: 'bg-[#B5852A] text-[#FAF7F2]',
+                items: [
+                    { topic: 'Medieval & Renaissance', q: 'Theory of the Four Humours', a: 'Ancient Greek idea by Hippocrates that illness was caused by an imbalance of blood, phlegm, yellow and black bile' },
+                    { topic: 'Medieval & Renaissance', q: 'Galen’s Theory of Opposites', a: 'Roman physician who developed Hippocrates’ ideas and proved the brain controls speech' },
+                    { topic: 'Renaissance', q: 'Andreas Vesalius (1543)', a: 'Published "The Fabric of the Human Body", correcting Galen’s anatomical mistakes via human dissection' },
+                    { topic: 'Renaissance', q: 'William Harvey (1628)', a: 'Proved the heart acts as a pump circulating blood one way around the body' },
+                    { topic: '18th & 19th Century', q: 'Edward Jenner (1796)', a: 'Discovered vaccination by inoculating James Phipps with cowpox to prevent smallpox' },
+                    { topic: '19th Century', q: 'Louis Pasteur’s Germ Theory (1861)', a: 'Proved microbes in the air cause decay and disease, disproving spontaneous generation' },
+                    { topic: '19th Century', q: 'Robert Koch (1870s–80s)', a: 'Identified specific bacteria causing anthrax, tuberculosis, and cholera using chemical staining' },
+                    { topic: '19th Century Surgery', q: 'Joseph Lister (1867)', a: 'Pioneered antiseptic surgery using carbolic acid spray to kill germs on wounds and instruments' },
+                    { topic: 'Public Health', q: 'John Snow & the Broad Street Pump (1854)', a: 'Mapped cholera deaths in Soho to prove the disease spread through contaminated water, not miasma' },
+                    { topic: 'Public Health', q: '1875 Public Health Act', a: 'Made it compulsory for local councils to provide clean water, proper drainage, and sewage systems' },
+                    { topic: 'Modern Medicine', q: 'Alexander Fleming (1928)', a: 'Discovered penicillin mould killed staphylococcus bacteria, later mass-produced by Florey and Chain' },
+                    { topic: 'Modern Medicine', q: 'Creation of the NHS (1948)', a: 'Introduced by Aneurin Bevan providing healthcare free at the point of delivery for all citizens' }
+                ]
+            },
+            {
+                id: 'elizabeth',
+                title: 'Elizabethan England',
+                subtitle: 'c.1568–1603: Troubles & Golden Age',
+                badge: '10 Cards',
+                badgeClass: 'bg-[#5A4532] text-[#FAF7F2]',
+                items: [
+                    { topic: 'Religion', q: 'The Religious Settlement (1559)', a: 'Elizabeth’s "Middle Way" via the Acts of Supremacy and Uniformity to unite Protestants and Catholics' },
+                    { topic: 'Plots & Rebellions', q: 'The Northern Rebellion (1569)', a: 'Catholic Earls of Northumberland and Westmorland rebelled to replace Elizabeth with Mary, Queen of Scots' },
+                    { topic: 'Religion', q: 'Papal Bull of Excommunication (1570)', a: 'Issued by Pope Pius V, releasing English Catholics from loyalty to Elizabeth and encouraging plots' },
+                    { topic: 'Plots & Rebellions', q: 'The Babington Plot (1586)', a: 'Decoded by Sir Francis Walsingham’s spies; proved Mary, Queen of Scots endorsed assassinating Elizabeth' },
+                    { topic: 'Exploration', q: 'Francis Drake’s Circumnavigation (1577–80)', a: 'Second voyage around the world; plundered Spanish treasure ships and boosted English prestige' },
+                    { topic: 'Foreign Conflict', q: 'The Spanish Armada (1588)', a: 'Philip II’s invasion fleet defeated by English fireships at Gravelines, faster ships, and severe storms' },
+                    { topic: 'Society', q: 'The 1601 Poor Law', a: 'Distinguished between the deserving poor (given relief) and idle vagrants (punished in houses of correction)' },
+                    { topic: 'Exploration', q: 'Sir Walter Raleigh & Roanoke', a: 'Attempted to establish England’s first permanent North American colony in Virginia in the 1580s' },
+                    { topic: 'Golden Age', q: 'Hardwick Hall', a: 'Elizabethan prodigy house built by Bess of Hardwick featuring huge glass windows ("more glass than wall")' },
+                    { topic: 'Golden Age', q: 'The Globe Theatre (1599)', a: 'Southbank playhouse associated with William Shakespeare where groundlings stood in the open pit' }
+                ]
+            }
+        ];
+
+        /**
+         * 4. TIME ATTACK & STREAK CHALLENGE ENGINE
+         */
+        class TimeAttackGame {
+            constructor() {
+                this.selectedDeckId = 'germany';
+                this.isCustomActive = false;
+                this.customItems = [];
+
+                // Round State
+                this.queue = [];
+                this.pool = [];
+                this.currentIndex = 0;
+                this.score = 0;
+                this.streak = 0;
+                this.bestStreak = 0;
+                this.correctCount = 0;
+                this.answeredCount = 0;
+                this.missedList = [];
+                this.initialTime = 60;
+                this.timeLeft = 60;
+                this.locked = false;
+                this.timerId = null;
+
+                this.renderDeckCards();
+                this.populateSubtopics();
+                this.bindEvents();
+            }
+
+            showToast(msg) {
+                const box = document.getElementById('toast-box');
+                document.getElementById('toast-message').textContent = msg;
+                box.classList.remove('translate-y-24', 'opacity-0');
+                setTimeout(() => {
+                    box.classList.add('translate-y-24', 'opacity-0');
+                }, 3000);
+            }
+
+            switchView(viewId) {
+                clearInterval(this.timerId);
+                ['view-setup', 'view-play', 'view-summary'].forEach(id => {
+                    document.getElementById(id).classList.add('hidden');
+                });
+                document.getElementById(viewId).classList.remove('hidden');
+
+                const topicBtn = document.getElementById('btn-change-topic');
+                if (viewId === 'view-setup') {
+                    topicBtn.classList.add('hidden');
+                } else {
+                    topicBtn.classList.remove('hidden');
+                }
+            }
+
+            showSetup() {
+                this.switchView('view-setup');
+            }
+
+            /* --- SETUP & DECK SELECTION --- */
+            renderDeckCards() {
+                const grid = document.getElementById('preset-decks-grid');
+                grid.innerHTML = REVISION_DECKS.map(deck => {
+                    const active = !this.isCustomActive && this.selectedDeckId === deck.id;
+                    return `
+                        <div onclick="game.selectDeck('${deck.id}')"
+                             class="cursor-pointer rounded-2xl p-4 border-2 transition-all flex flex-col justify-between ${
+                                 active
+                                     ? 'bg-[#E6F0E8]/60 border-[#2E6F40] shadow-sm'
+                                     : 'bg-[#F5F2EB] border-[#D8CEBC] hover:border-[#5A4532]'
+                             }">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider ${deck.badgeClass}">
+                                        ${deck.badge}
+                                    </span>
+                                </div>
+                                <h4 class="font-extrabold text-base sm:text-lg text-[#2B201A] leading-tight mt-1.5">
+                                    ${deck.title}
+                                </h4>
+                                <p class="text-xs text-[#5A4532] mt-1">${deck.subtitle}</p>
+                            </div>
+                            <div class="mt-3.5 pt-2 border-t border-[#D8CEBC] text-xs font-bold ${active ? 'text-[#2E6F40]' : 'text-[#5A4532]/70'}">
+                                ${active ? '✓ Selected Deck' : 'Click to select'}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            selectDeck(id) {
+                sound.tone(480, 'sine', 0.06, 0.1);
+                this.isCustomActive = false;
+                this.selectedDeckId = id;
+                this.renderDeckCards();
+                this.populateSubtopics();
+            }
+
+            toggleCustomPanel() {
+                const panel = document.getElementById('custom-deck-panel');
+                panel.classList.toggle('hidden');
+            }
+
+            loadSampleCustom() {
+                const sample = [
+                    "Treaty of Versailles : Peace treaty signed 28 June 1919 imposing harsh terms on Germany",
+                    "Article 48 : Emergency clause allowing the Weimar President to rule by decree",
+                    "Hyperinflation : Collapse in value of the German mark during 1923",
+                    "Rentenmark : Temporary currency introduced in Nov 1923 to end hyperinflation",
+                    "Dawes Plan (1924) : US loan package reorganising German reparations payments",
+                    "Enabling Act (1933) : Law allowing Hitler to pass laws without the Reichstag"
+                ].join('\n');
+                const ta = document.getElementById('custom-deck-textarea');
+                ta.value = sample;
+                ta.dispatchEvent(new Event('input'));
+                sound.tone(540, 'triangle', 0.07, 0.1);
+            }
+
+            parseCustomInput(text) {
+                return text.split('\n')
+                    .map(line => line.trim())
+                    .filter(Boolean)
+                    .map(line => {
+                        let idx = line.indexOf(':');
+                        let sepLen = 1;
+                        if (idx === -1) {
+                            idx = line.indexOf(' - ');
+                            sepLen = 3;
+                        }
+                        if (idx === -1) return null;
+                        const q = line.slice(0, idx).trim();
+                        const a = line.slice(idx + sepLen).trim();
+                        return (q && a) ? { topic: 'Custom Deck', q, a } : null;
+                    })
+                    .filter(Boolean);
+            }
+
+            useCustomDeck() {
+                const raw = document.getElementById('custom-deck-textarea').value;
+                const parsed = this.parseCustomInput(raw);
+                if (parsed.length < 4) {
+                    this.showToast('Enter at least 4 valid "Term : Definition" lines first.');
+                    return;
+                }
+                this.customItems = parsed;
+                this.isCustomActive = true;
+                this.renderDeckCards();
+                this.populateSubtopics();
+                sound.tone(600, 'triangle', 0.09, 0.12);
+                this.showToast(`Custom deck loaded (${parsed.length} cards)!`);
+            }
+
+            getActiveDeckItems() {
+                if (this.isCustomActive) return [...this.customItems];
+                const deck = REVISION_DECKS.find(d => d.id === this.selectedDeckId);
+                return deck ? [...deck.items] : [];
+            }
+
+            populateSubtopics() {
+                const items = this.getActiveDeckItems();
+                const select = document.getElementById('select-subtopic');
+                const topics = [...new Set(items.map(i => i.topic).filter(Boolean))];
+
+                select.innerHTML = `<option value="ALL">All Sub-Topics (${items.length} cards)</option>` +
+                    topics.map(t => {
+                        const c = items.filter(i => i.topic === t).length;
+                        return `<option value="${this.escapeHtml(t)}">${this.escapeHtml(t)} (${c})</option>`;
+                    }).join('');
+            }
+
+            onSubtopicChange() {
+                const sub = document.getElementById('select-subtopic').value;
+                const sprintSel = document.getElementById('select-sprint-size');
+                if (sub !== 'ALL') {
+                    sprintSel.value = 'ALL';
+                }
+            }
+
+            bindEvents() {
+                const ta = document.getElementById('custom-deck-textarea');
+                ta.addEventListener('input', () => {
+                    const count = this.parseCustomInput(ta.value).length;
+                    document.getElementById('custom-deck-status').textContent = `${count} valid pairs detected`;
+                });
+
+                // Keyboard shortcuts 1-4 during gameplay
+                window.addEventListener('keydown', (e) => {
+                    if (document.getElementById('view-play').classList.contains('hidden')) return;
+                    if (['1', '2', '3', '4'].includes(e.key)) {
+                        const idx = parseInt(e.key, 10) - 1;
+                        const buttons = document.querySelectorAll('.opt-btn');
+                        if (buttons[idx] && !this.locked) {
+                            this.submitAnswer(idx);
+                        }
+                    }
+                });
+            }
+
+            shuffle(arr) {
+                const copy = [...arr];
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [copy[i], copy[j]] = [copy[j], copy[i]];
+                }
+                return copy;
+            }
+
+            /* --- GAMEPLAY LOOP --- */
+            startRound() {
+                const allItems = this.getActiveDeckItems();
+                if (allItems.length < 4) {
+                    this.showToast('Need at least 4 cards to start Time Attack.');
+                    return;
+                }
+
+                const chosenSubtopic = document.getElementById('select-subtopic').value;
+                const sprintSize = document.getElementById('select-sprint-size').value;
+                this.initialTime = parseInt(document.getElementById('select-timer').value, 10) || 60;
+
+                let filtered = chosenSubtopic === 'ALL'
+                    ? allItems
+                    : allItems.filter(i => i.topic === chosenSubtopic);
+
+                if (filtered.length === 0) filtered = allItems;
+
+                let shuffled = this.shuffle(filtered);
+                if (sprintSize !== 'ALL') {
+                    const limit = parseInt(sprintSize, 10);
+                    shuffled = shuffled.slice(0, Math.min(limit, shuffled.length));
+                }
+
+                // Pool used for plausible distractors (always at least full deck so subtopics still get 4 options)
+                this.pool = allItems;
+                this.queue = shuffled;
+                this.currentIndex = 0;
+                this.score = 0;
+                this.streak = 0;
+                this.bestStreak = 0;
+                this.correctCount = 0;
+                this.answeredCount = 0;
+                this.missedList = [];
+                this.timeLeft = this.initialTime;
+                this.locked = false;
+
+                sound.init();
+                sound.tone(587.33, 'triangle', 0.11, 0.14);
+
+                this.switchView('view-play');
+                document.getElementById('hud-q-total').textContent = this.queue.length;
+                this.updateHUD();
+                this.renderQuestion();
+
+                this.timerId = setInterval(() => {
+                    this.timeLeft--;
+                    this.updateTimerVisuals();
+                    if (this.timeLeft <= 0) {
+                        clearInterval(this.timerId);
+                        this.endRound('Time Up!');
+                    }
+                }, 1000);
+            }
+
+            getMultiplier() {
+                if (this.streak >= 6) return 4;
+                if (this.streak >= 4) return 3;
+                if (this.streak >= 2) return 2;
+                return 1;
+            }
+
+            updateTimerVisuals() {
+                const clamped = Math.max(0, this.timeLeft);
+                const badge = document.getElementById('hud-timer-badge');
+                const bar = document.getElementById('hud-time-bar');
+                badge.textContent = `${clamped}s`;
+
+                const pct = Math.min(100, Math.max(0, (clamped / this.initialTime) * 100));
+                bar.style.width = `${pct}%`;
+
+                // Color shift: Heritage Green -> Gold -> Brick Red
+                if (clamped <= 12) {
+                    badge.className = 'px-3.5 py-1.5 rounded-xl bg-[#F8E8E6] border border-[#B83A2B] text-[#B83A2B] font-black text-lg sm:text-xl tabular-nums transition-colors';
+                    bar.className = 'h-full bg-[#B83A2B] transition-all duration-300';
+                } else if (clamped <= Math.round(this.initialTime * 0.4)) {
+                    badge.className = 'px-3.5 py-1.5 rounded-xl bg-[#F7EFE0] border border-[#B5852A] text-[#B5852A] font-black text-lg sm:text-xl tabular-nums transition-colors';
+                    bar.className = 'h-full bg-[#B5852A] transition-all duration-300';
+                } else {
+                    badge.className = 'px-3.5 py-1.5 rounded-xl bg-[#E6F0E8] border border-[#2E6F40]/40 text-[#2E6F40] font-black text-lg sm:text-xl tabular-nums transition-colors';
+                    bar.className = 'h-full bg-[#2E6F40] transition-all duration-300';
+                }
+            }
+
+            updateHUD() {
+                document.getElementById('hud-score').textContent = this.score.toLocaleString();
+                document.getElementById('hud-streak').textContent = this.streak;
+                document.getElementById('hud-multiplier').textContent = `${this.getMultiplier()}x`;
+
+                const streakPill = document.getElementById('hud-streak-pill');
+                if (this.streak >= 2) {
+                    streakPill.classList.add('streak-active', 'border-[#B5852A]', 'bg-[#F7EFE0]');
+                } else {
+                    streakPill.classList.remove('streak-active', 'border-[#B5852A]', 'bg-[#F7EFE0]');
+                }
+
+                const qNum = Math.min(this.currentIndex + 1, this.queue.length);
+                document.getElementById('hud-q-current').textContent = qNum;
+                this.updateTimerVisuals();
+            }
+
+            renderQuestion() {
+                if (this.currentIndex >= this.queue.length) {
+                    clearInterval(this.timerId);
+                    // Time remaining bonus
+                    this.score += Math.max(0, this.timeLeft) * 10;
+                    this.endRound('Sprint Completed!');
+                    return;
+                }
+
+                this.locked = false;
+                const item = this.queue[this.currentIndex];
+
+                // Prefer distractors from same subtopic if enough exist, else full deck
+                let distractorPool = this.pool.filter(p => p.topic === item.topic && p.a !== item.a);
+                if (distractorPool.length < 3) {
+                    distractorPool = this.pool.filter(p => p.a !== item.a);
+                }
+
+                const distractors = this.shuffle(distractorPool).slice(0, 3).map(d => d.a);
+                const options = this.shuffle([item.a, ...distractors]);
+
+                document.getElementById('card-subtopic-tag').textContent = item.topic || 'GCSE Revision';
+                document.getElementById('card-question-text').textContent = item.q;
+
+                const banner = document.getElementById('card-feedback-banner');
+                banner.classList.add('opacity-0');
+
+                const grid = document.getElementById('card-options-grid');
+                const keys = ['1', '2', '3', '4'];
+                grid.innerHTML = options.map((opt, idx) => `
+                    <button onclick="game.submitAnswer(${idx})"
+                            data-answer="${this.escapeHtml(opt)}"
+                            class="opt-btn btn-tactile text-left p-4 rounded-2xl bg-[#F5F2EB] hover:bg-[#EFE9DD] border-2 border-[#D8CEBC] hover:border-[#2E6F40] flex items-start gap-3 transition">
+                        <span class="w-7 h-7 rounded-lg bg-[#FAF7F2] border border-[#D8CEBC] text-[#2E6F40] font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                            ${keys[idx]}
+                        </span>
+                        <span class="text-sm sm:text-base font-semibold text-[#2B201A] leading-snug">
+                            ${this.escapeHtml(opt)}
+                        </span>
+                    </button>
+                `).join('');
+            }
+
+            submitAnswer(selectedIdx) {
+                if (this.locked) return;
+                this.locked = true;
+
+                const item = this.queue[this.currentIndex];
+                const buttons = document.querySelectorAll('.opt-btn');
+                const chosenBtn = buttons[selectedIdx];
+                const chosenText = chosenBtn.getAttribute('data-answer');
+                const isCorrect = chosenText === item.a;
+
+                buttons.forEach(b => b.disabled = true);
+                this.answeredCount++;
+
+                const banner = document.getElementById('card-feedback-banner');
+
+                if (isCorrect) {
+                    this.correctCount++;
+                    this.streak++;
+                    if (this.streak > this.bestStreak) this.bestStreak = this.streak;
+
+                    const mult = this.getMultiplier();
+                    const gained = 100 * mult;
+                    this.score += gained;
+
+                    if (this.streak % 3 === 0) {
+                        this.timeLeft += 3;
+                        banner.textContent = `+${gained} PTS • +3s BONUS!`;
+                        confetti.burst(38);
+                    } else {
+                        banner.textContent = `+${gained} PTS!`;
+                    }
+
+                    banner.className = 'text-xs font-black uppercase tracking-wider text-[#2E6F40] opacity-100 transition-opacity';
+                    chosenBtn.classList.remove('bg-[#F5F2EB]', 'border-[#D8CEBC]');
+                    chosenBtn.classList.add('bg-[#E6F0E8]', 'border-[#2E6F40]');
+                    sound.correct(this.streak);
+                } else {
+                    this.streak = 0;
+                    this.missedList.push({
+                        q: item.q,
+                        topic: item.topic,
+                        yourAnswer: chosenText,
+                        correctAnswer: item.a
+                    });
+
+                    banner.textContent = 'INCORRECT — STREAK RESET';
+                    banner.className = 'text-xs font-black uppercase tracking-wider text-[#B83A2B] opacity-100 transition-opacity';
+
+                    chosenBtn.classList.remove('bg-[#F5F2EB]', 'border-[#D8CEBC]');
+                    chosenBtn.classList.add('bg-[#F8E8E6]', 'border-[#B83A2B]', 'animate-shake');
+
+                    // Reveal correct option immediately
+                    buttons.forEach(btn => {
+                        if (btn.getAttribute('data-answer') === item.a) {
+                            btn.classList.remove('bg-[#F5F2EB]', 'border-[#D8CEBC]');
+                            btn.classList.add('bg-[#E6F0E8]', 'border-[#2E6F40]');
+                        }
+                    });
+                    sound.wrong();
+                }
+
+                this.updateHUD();
+
+                setTimeout(() => {
+                    this.currentIndex++;
+                    this.updateHUD();
+                    this.renderQuestion();
+                }, isCorrect ? 600 : 1450);
+            }
+
+            /* --- SUMMARY SCREEN --- */
+            endRound(headline) {
+                clearInterval(this.timerId);
+                this.switchView('view-summary');
+                sound.victory();
+                confetti.burst(75);
+
+                document.getElementById('sum-headline').textContent = headline;
+                document.getElementById('sum-score').textContent = this.score.toLocaleString();
+
+                const accuracy = this.answeredCount > 0
+                    ? Math.round((this.correctCount / this.answeredCount) * 100)
+                    : 0;
+                document.getElementById('sum-accuracy').textContent = `${accuracy}%`;
+                document.getElementById('sum-streak').textContent = this.bestStreak;
+                document.getElementById('sum-answered').textContent = `${this.correctCount}/${this.answeredCount}`;
+
+                const badge = document.getElementById('sum-missed-badge');
+                const list = document.getElementById('sum-missed-list');
+
+                if (this.missedList.length === 0) {
+                    badge.textContent = '0 missed — Flawless!';
+                    badge.className = 'px-2.5 py-1 rounded-lg bg-[#E6F0E8] border border-[#2E6F40]/30 text-[#2E6F40] text-xs font-extrabold';
+                    list.innerHTML = `
+                        <div class="p-4 rounded-2xl bg-[#E6F0E8] border border-[#2E6F40]/30 text-center text-[#2E6F40] text-sm font-bold">
+                            Clean sweep! Every question answered was spot on.
+                        </div>
+                    `;
+                } else {
+                    badge.textContent = `${this.missedList.length} to review`;
+                    badge.className = 'px-2.5 py-1 rounded-lg bg-[#F8E8E6] border border-[#B83A2B]/30 text-[#B83A2B] text-xs font-extrabold';
+                    list.innerHTML = this.missedList.map(m => `
+                        <div class="p-4 rounded-2xl bg-[#F5F2EB] border border-[#D8CEBC] space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#5A4532]">
+                                    ${this.escapeHtml(m.topic || 'Question')}
+                                </span>
+                            </div>
+                            <p class="text-sm sm:text-base font-extrabold text-[#2B201A]">
+                                ${this.escapeHtml(m.q)}
+                            </p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                                <div class="p-2.5 rounded-xl bg-[#F8E8E6] border border-[#B83A2B]/30">
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#B83A2B] block">Your Choice</span>
+                                    <p class="text-xs font-semibold text-[#2B201A] mt-0.5">${this.escapeHtml(m.yourAnswer)}</p>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-[#E6F0E8] border border-[#2E6F40]/30">
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#2E6F40] block">Correct Answer</span>
+                                    <p class="text-xs font-semibold text-[#2B201A] mt-0.5">${this.escapeHtml(m.correctAnswer)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            escapeHtml(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+        }
+
+        let game;
+        window.onload = function () {
+            game = new TimeAttackGame();
+        };
+    </script>
+</body>
+</html>
